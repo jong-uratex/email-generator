@@ -293,7 +293,7 @@
                                      width="145" 
                                      style="display: block; border: 0; outline: none; height: auto; width: 145px; max-width: 145px;">
                             </a>
-                            <img src="https://cdn.shopify.com/s/files/1/0505/8897/5259/files/ins-2026.png"
+                               <img id="ins2026Image" src="https://cdn.shopify.com/s/files/1/0505/8897/5259/files/ins-2026.png"
                                  alt="ins-2026"
                                  width="100"
                                  style="display: block; border: 0; outline: none; height: auto; width: 100px; max-width: 100px; margin: 10px auto 0;">
@@ -376,6 +376,8 @@
         const email = document.getElementById("userEmail").value || "suzanne.collins@uratex.com.ph";
         const company = document.getElementById("userCompany").value;
         const address = document.getElementById("userAddress").value;
+        const insImage = document.getElementById("ins2026Image");
+        const insImageCutoff = new Date("2026-11-30T00:00:00");
 
         document.getElementById("dispName").innerText = name;
         document.getElementById("dispJob").innerText = job;
@@ -383,6 +385,7 @@
         document.getElementById("dispContact").innerText = contact;
         document.getElementById("dispCompany").innerText = company;
         document.getElementById("dispAddress").innerText = address;
+        insImage.style.display = new Date() >= insImageCutoff ? "none" : "block";
 
         const emailLink = document.getElementById("emailLink");
         emailLink.href = "mailto:" + email;
