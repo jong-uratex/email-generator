@@ -18,7 +18,12 @@ export async function onRequestGet({ env }) {
       "SELECT company, COUNT(*) as count FROM copies WHERE company != '' GROUP BY company ORDER BY count DESC"
     ).all();
 
-    // 4. Timeline (Last 14 days)
+    // 4. Office Address breakdown
+    const addressesRes = await env.DB.prepare(
+      "SELECT address, COUNT(*) as count FROM copies WHERE address != '' GROUP BY address ORDER BY count DESC LIMIT 10"
+    ).all();
+
+    // 5. Timeline (Last 14 days)
     const visitsTimeline = await env.DB.prepare(
       "SELECT SUBSTR(timestamp, 1, 10) as date, COUNT(*) as count FROM visits GROUP BY date ORDER BY date DESC LIMIT 14"
     ).all();
@@ -27,9 +32,9 @@ export async function onRequestGet({ env }) {
       "SELECT SUBSTR(timestamp, 1, 10) as date, COUNT(*) as count FROM copies GROUP BY date ORDER BY date DESC LIMIT 14"
     ).all();
 
-    // 5. Recent copies list
+    // 6. Recent copies list
     const recentCopies = await env.DB.prepare(
-      "SELECT timestamp, name, email, company, city, country, ip FROM copies ORDER BY id DESC LIMIT 200"
+      "SELECT timestamp, name, email, company, address, city, country, ip FROM copies ORDER BY id DESC LIMIT 200"
     ).all();
 
     return Response.json({
@@ -41,6 +46,7 @@ export async function onRequestGet({ env }) {
       },
       cities: citiesRes.results || [],
       companies: companiesRes.results || [],
+      addresses: addressesRes.results || [],
       timeline: {
         visits: visitsTimeline.results ? visitsTimeline.results.reverse() : [],
         copies: copiesTimeline.results ? copiesTimeline.results.reverse() : []
