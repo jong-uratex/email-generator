@@ -9,12 +9,21 @@
         :root {
             --uratex-blue: #24388d;
             --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
             --bg-gray: #f4f6f9;
             --card-bg: #ffffff;
             --text-dark: #1f2937;
             --text-muted: #6b7280;
             --border: #e5e7eb;
+            --transition: all 0.25s ease;
         }
+
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.6; }
+        }
+
         * { box-sizing: border-box; }
         body {
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -26,24 +35,79 @@
         header {
             background-color: var(--uratex-blue);
             color: white;
-            padding: 1.25rem 2rem;
+            padding: 1.1rem 2rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
-        header h1 { margin: 0; font-size: 1.4rem; }
-        .header-actions { display: flex; gap: 0.75rem; }
+        .header-title-area {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            flex-wrap: wrap;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        /* DB Connection Indicator */
+        .db-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 0.4rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: var(--transition);
+            user-select: none;
+        }
+        .db-status-badge:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: var(--accent-amber);
+            flex-shrink: 0;
+            animation: pulseDot 1.4s infinite;
+        }
+        /* Status variations */
+        .db-status-badge.connected .status-dot {
+            background-color: var(--accent-green);
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+            animation: none;
+        }
+        .db-status-badge.error .status-dot {
+            background-color: var(--accent-red);
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+            animation: none;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
         .btn-link {
             color: white;
             text-decoration: none;
             background: rgba(255,255,255,0.18);
             padding: 0.5rem 1rem;
             border-radius: 8px;
-            font-size: 0.9rem;
-            border: none;
-            cursor: pointer;
-            transition: background 0.2s;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: var(--transition);
         }
         .btn-link:hover { background: rgba(255,255,255,0.3); }
 
@@ -53,6 +117,21 @@
             padding: 0 1.5rem;
         }
 
+        /* DB Error alert banner */
+        .db-alert {
+            display: none;
+            background-color: #fee2e2;
+            border: 1px solid #f87171;
+            color: #991b1b;
+            padding: 1rem 1.25rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* KPIs */
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -79,6 +158,7 @@
             color: var(--uratex-blue);
         }
 
+        /* Charts */
         .charts-grid {
             display: grid;
             grid-template-columns: 2fr 1fr;
@@ -104,6 +184,7 @@
             color: var(--uratex-blue);
         }
 
+        /* Table */
         .table-card {
             background: var(--card-bg);
             border-radius: 12px;
@@ -165,37 +246,57 @@
         @media (max-width: 992px) {
             .charts-grid, .charts-row-2 { grid-template-columns: 1fr; }
         }
+        @media (max-width: 640px) {
+            header { flex-direction: column; align-items: flex-start; }
+            .header-actions { width: 100%; justify-content: space-between; }
+        }
     </style>
 </head>
 <body>
 
 <header>
-    <h1>Uratex Signature Analytics</h1>
+    <div class="header-title-area">
+        <h1>Uratex Signature Analytics</h1>
+        
+        <!-- Live Database Indicator -->
+        <div class="db-status-badge" id="dbStatusBadge" title="Click to test database connection">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Checking Database...</span>
+        </div>
+    </div>
     <div class="header-actions">
         <a href="index.html" class="btn-link">← Go to Generator</a>
     </div>
 </header>
 
 <div class="container">
+    <!-- Visible Error message if connection fails -->
+    <div class="db-alert" id="dbAlert">
+        <span id="dbAlertMsg">Database connection failed. Please ensure your D1 database is bound as 'DB'.</span>
+        <button onclick="loadAnalytics()" style="background: none; border: 1px solid #b91c1c; color: #b91c1c; padding: 0.25rem 0.6rem; border-radius: 6px; cursor: pointer;">Retry</button>
+    </div>
+
+    <!-- KPIs -->
     <div class="kpi-grid">
         <div class="kpi-card">
             <div class="kpi-title">Total Visits</div>
-            <div class="kpi-value" id="kpiVisits">...</div>
+            <div class="kpi-value" id="kpiVisits">—</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-title">Unique Visitors</div>
-            <div class="kpi-value" id="kpiUnique">...</div>
+            <div class="kpi-value" id="kpiUnique">—</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-title">Signatures Copied</div>
-            <div class="kpi-value" id="kpiCopies" style="color: var(--accent-green);">...</div>
+            <div class="kpi-value" id="kpiCopies" style="color: var(--accent-green);">—</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-title">Conversion Rate</div>
-            <div class="kpi-value" id="kpiConversion">...</div>
+            <div class="kpi-value" id="kpiConversion">—</div>
         </div>
     </div>
 
+    <!-- Charts Row 1 -->
     <div class="charts-grid">
         <div class="chart-card">
             <h2>Visits & Copies (Last 14 Days)</h2>
@@ -207,6 +308,7 @@
         </div>
     </div>
 
+    <!-- Charts Row 2 -->
     <div class="charts-row-2">
         <div class="chart-card">
             <h2>Top Visitor Cities (IP Location)</h2>
@@ -218,6 +320,7 @@
         </div>
     </div>
 
+    <!-- Data Table -->
     <div class="table-card">
         <div class="table-header">
             <h2 id="tableTitle">Recorded Generated Signatures</h2>
@@ -240,7 +343,7 @@
                     </tr>
                 </thead>
                 <tbody id="tableBody">
-                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Loading data...</td></tr>
+                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Connecting to database...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -249,11 +352,42 @@
 
 <script>
     let globalCopiesData = [];
+    let charts = {};
+
+    function updateDbStatus(state, message, latency = null) {
+        const badge = document.getElementById('dbStatusBadge');
+        const text = document.getElementById('statusText');
+        const alert = document.getElementById('dbAlert');
+        const alertMsg = document.getElementById('dbAlertMsg');
+
+        badge.className = 'db-status-badge ' + state;
+
+        if (state === 'connected') {
+            text.textContent = `D1 Connected (${latency}ms)`;
+            alert.style.display = 'none';
+        } else if (state === 'error') {
+            text.textContent = 'D1 Disconnected';
+            alert.style.display = 'flex';
+            alertMsg.textContent = `Database Error: ${message}`;
+        } else {
+            text.textContent = 'Testing Connection...';
+        }
+    }
 
     async function loadAnalytics() {
+        updateDbStatus('checking', '');
+        const startTime = performance.now();
+
         try {
             const res = await fetch('/api/analytics');
             const data = await res.json();
+
+            if (!res.ok || data.success === false) {
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+
+            const latency = Math.round(performance.now() - startTime);
+            updateDbStatus('connected', '', latency);
 
             // Populate KPIs
             document.getElementById('kpiVisits').textContent = Number(data.metrics.totalVisits).toLocaleString();
@@ -270,73 +404,57 @@
             const visitMap = Object.fromEntries(data.timeline.visits.map(v => [v.date, v.count]));
             const copyMap = Object.fromEntries(data.timeline.copies.map(c => [c.date, c.count]));
 
-            new Chart(document.getElementById('timelineChart'), {
-                type: 'line',
-                data: {
-                    labels: dates,
-                    datasets: [
-                        {
-                            label: 'Page Visits',
-                            data: dates.map(d => visitMap[d] || 0),
-                            borderColor: '#24388d',
-                            backgroundColor: 'rgba(36, 56, 141, 0.1)',
-                            tension: 0.35,
-                            fill: true
-                        },
-                        {
-                            label: 'Copies',
-                            data: dates.map(d => copyMap[d] || 0),
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                            tension: 0.35,
-                            fill: true
-                        }
-                    ]
-                },
-                options: { responsive: true, plugins: { legend: { position: 'top' } } }
-            });
+            renderChart('timelineChart', 'line', {
+                labels: dates,
+                datasets: [
+                    {
+                        label: 'Page Visits',
+                        data: dates.map(d => visitMap[d] || 0),
+                        borderColor: '#24388d',
+                        backgroundColor: 'rgba(36, 56, 141, 0.1)',
+                        tension: 0.35,
+                        fill: true
+                    },
+                    {
+                        label: 'Copies',
+                        data: dates.map(d => copyMap[d] || 0),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.35,
+                        fill: true
+                    }
+                ]
+            }, { responsive: true, plugins: { legend: { position: 'top' } } });
 
             // Chart 2: Company Breakdown
-            new Chart(document.getElementById('companyChart'), {
-                type: 'doughnut',
-                data: {
-                    labels: data.companies.length ? data.companies.map(c => c.company) : ['No data'],
-                    datasets: [{
-                        data: data.companies.length ? data.companies.map(c => c.count) : [1],
-                        backgroundColor: ['#24388d', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#8b5cf6', '#14b8a6']
-                    }]
-                },
-                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-            });
+            renderChart('companyChart', 'doughnut', {
+                labels: data.companies.length ? data.companies.map(c => c.company) : ['No data'],
+                datasets: [{
+                    data: data.companies.length ? data.companies.map(c => c.count) : [1],
+                    backgroundColor: ['#24388d', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#8b5cf6', '#14b8a6']
+                }]
+            }, { responsive: true, plugins: { legend: { position: 'bottom' } } });
 
             // Chart 3: Top Cities
-            new Chart(document.getElementById('citiesChart'), {
-                type: 'bar',
-                data: {
-                    labels: data.cities.length ? data.cities.map(c => c.city) : ['No data'],
-                    datasets: [{
-                        label: 'Visitors',
-                        data: data.cities.length ? data.cities.map(c => c.count) : [0],
-                        backgroundColor: '#3b52b3',
-                        borderRadius: 6
-                    }]
-                },
-                options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } }
-            });
+            renderChart('citiesChart', 'bar', {
+                labels: data.cities.length ? data.cities.map(c => c.city) : ['No data'],
+                datasets: [{
+                    label: 'Visitors',
+                    data: data.cities.length ? data.cities.map(c => c.count) : [0],
+                    backgroundColor: '#3b52b3',
+                    borderRadius: 6
+                }]
+            }, { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } });
 
             // Chart 4: Conversion Pie
             const bounces = Math.max(0, data.metrics.totalVisits - data.metrics.totalCopies);
-            new Chart(document.getElementById('conversionPie'), {
-                type: 'pie',
-                data: {
-                    labels: ['Copied Signature', 'Viewed Only'],
-                    datasets: [{
-                        data: [data.metrics.totalCopies, bounces],
-                        backgroundColor: ['#10b981', '#d1d5db']
-                    }]
-                },
-                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-            });
+            renderChart('conversionPie', 'pie', {
+                labels: ['Copied Signature', 'Viewed Only'],
+                datasets: [{
+                    data: [data.metrics.totalCopies, bounces],
+                    backgroundColor: ['#10b981', '#d1d5db']
+                }]
+            }, { responsive: true, plugins: { legend: { position: 'bottom' } } });
 
             // Render Table
             globalCopiesData = data.recentCopies;
@@ -344,9 +462,23 @@
             renderTable(globalCopiesData);
 
         } catch (err) {
-            console.error(err);
-            document.getElementById('tableBody').innerHTML = `<tr><td colspan="7" style="text-align:center; color: red;">Failed to load analytics.</td></tr>`;
+            console.error('Database connection error:', err);
+            updateDbStatus('error', err.message);
+            document.getElementById('tableBody').innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center; color: #dc2626; padding: 2rem;">
+                        ⚠️ Failed to connect to D1 database: <strong>${escapeHtml(err.message)}</strong>
+                    </td>
+                </tr>
+            `;
         }
+    }
+
+    function renderChart(canvasId, type, data, options) {
+        if (charts[canvasId]) {
+            charts[canvasId].destroy();
+        }
+        charts[canvasId] = new Chart(document.getElementById(canvasId), { type, data, options });
     }
 
     function renderTable(rows) {
@@ -370,7 +502,7 @@
     }
 
     function escapeHtml(str) {
-        return str.replace(/[&<>'"]/g, tag => ({
+        return String(str).replace(/[&<>'"]/g, tag => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
         }[tag] || tag));
     }
@@ -411,6 +543,10 @@
         document.body.removeChild(link);
     });
 
+    // Click indicator badge to re-test connection
+    document.getElementById('dbStatusBadge').addEventListener('click', loadAnalytics);
+
+    // Initial check on page load
     loadAnalytics();
 </script>
 </body>
