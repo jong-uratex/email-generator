@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Uratex Signature Analytics</title>
-    <link rel="shortcut icon" href="favicon.ico">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -32,6 +31,91 @@
             color: var(--text-dark);
             margin: 0;
             padding: 0;
+            min-height: 100vh;
+        }
+
+        /* --- Login Modal Screen --- */
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(36, 56, 141, 0.95), rgba(17, 24, 39, 0.98));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 1rem;
+        }
+        .login-card {
+            background: white;
+            padding: 2.25rem 2rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+        .login-logo {
+            width: 130px;
+            margin-bottom: 1rem;
+        }
+        .login-card h2 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.35rem;
+            color: var(--uratex-blue);
+        }
+        .login-card p {
+            margin: 0 0 1.5rem 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .login-group {
+            text-align: left;
+            margin-bottom: 1.1rem;
+        }
+        .login-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+            color: var(--uratex-blue);
+        }
+        .login-group input {
+            width: 100%;
+            padding: 0.75rem 0.9rem;
+            border: 2px solid var(--border);
+            border-radius: 9px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition);
+        }
+        .login-group input:focus {
+            border-color: var(--uratex-blue);
+            box-shadow: 0 0 0 3px rgba(36, 56, 141, 0.15);
+        }
+        .login-btn {
+            width: 100%;
+            background: var(--uratex-blue);
+            color: white;
+            border: none;
+            padding: 0.85rem;
+            border-radius: 9px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: var(--transition);
+        }
+        .login-btn:hover { background: #1c2b6f; }
+        .login-error {
+            color: var(--accent-red);
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+            display: none;
+        }
+
+        /* --- Dashboard Screen --- */
+        #dashboardWrapper {
+            display: none;
         }
         header {
             background-color: var(--uratex-blue);
@@ -101,8 +185,12 @@
             font-size: 0.88rem;
             font-weight: 500;
             transition: var(--transition);
+            cursor: pointer;
+            border: none;
         }
         .btn-link:hover { background: rgba(255,255,255,0.3); }
+        .btn-logout { background: rgba(239, 68, 68, 0.4); }
+        .btn-logout:hover { background: rgba(239, 68, 68, 0.6); }
 
         .container {
             max-width: 1400px;
@@ -237,95 +325,121 @@
 </head>
 <body>
 
-<header>
-    <div class="header-title-area">
-        <h1>Uratex Signature Analytics</h1>
-        <div class="db-status-badge" id="dbStatusBadge" title="Click to test database connection">
-            <span class="status-dot" id="statusDot"></span>
-            <span id="statusText">Checking Database...</span>
-        </div>
-    </div>
-    <div class="header-actions">
-        <a href="index.html" class="btn-link">← Go to Generator</a>
-    </div>
-</header>
+<!-- Login Modal -->
+<div id="loginOverlay">
+    <div class="login-card">
+        <img class="login-logo" src="https://cdn.shopify.com/s/files/1/0505/8897/5259/files/Uratex-Logo-no-foam-150px-padded.png" alt="Uratex">
+        <h2>HR & MIS Portal</h2>
+        <p>Please enter credentials to access signature analytics</p>
 
-<div class="container">
-    <div class="db-alert" id="dbAlert">
-        <span id="dbAlertMsg">Database connection failed.</span>
-        <button onclick="loadAnalytics()" style="background: none; border: 1px solid #b91c1c; color: #b91c1c; padding: 0.25rem 0.6rem; border-radius: 6px; cursor: pointer;">Retry</button>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="login-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" autocomplete="username" required placeholder="hradmin">
+            </div>
+            <div class="login-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" autocomplete="current-password" required placeholder="••••••••••••">
+            </div>
+            <button type="submit" class="login-btn" id="loginSubmitBtn">Access Analytics</button>
+            <div class="login-error" id="loginError">Incorrect username or password.</div>
+        </form>
     </div>
+</div>
 
-    <!-- KPIs -->
-    <div class="kpi-grid">
-        <div class="kpi-card">
-            <div class="kpi-title">Total Visits</div>
-            <div class="kpi-value" id="kpiVisits">—</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-title">Unique Visitors</div>
-            <div class="kpi-value" id="kpiUnique">—</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-title">Signatures Copied</div>
-            <div class="kpi-value" id="kpiCopies" style="color: var(--accent-green);">—</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-title">Conversion Rate</div>
-            <div class="kpi-value" id="kpiConversion">—</div>
-        </div>
-    </div>
-
-    <!-- Charts Row 1: Company Entity & Office Address -->
-    <div class="charts-row">
-        <div class="chart-card">
-            <h2>🏢 Company Entity Breakdown</h2>
-            <canvas id="companyChart" height="130"></canvas>
-        </div>
-        <div class="chart-card">
-            <h2>📍 Office Address / Branch Breakdown</h2>
-            <canvas id="addressChart" height="130"></canvas>
-        </div>
-    </div>
-
-    <!-- Charts Row 2: Timeline & Visitor Cities -->
-    <div class="charts-row">
-        <div class="chart-card">
-            <h2>Visits & Copies (Last 14 Days)</h2>
-            <canvas id="timelineChart" height="130"></canvas>
-        </div>
-        <div class="chart-card">
-            <h2>Top Visitor Cities (IP Location)</h2>
-            <canvas id="citiesChart" height="130"></canvas>
-        </div>
-    </div>
-
-    <!-- Data Table -->
-    <div class="table-card">
-        <div class="table-header">
-            <h2 id="tableTitle">Recorded Generated Signatures</h2>
-            <div style="display: flex; gap: 0.5rem; align-items: center;">
-                <input type="text" id="searchInput" class="table-search" placeholder="Search by name, email, company, or branch...">
-                <button class="btn-export" id="exportBtn">Export CSV</button>
+<!-- Main Dashboard Container -->
+<div id="dashboardWrapper">
+    <header>
+        <div class="header-title-area">
+            <h1>Uratex Signature Analytics</h1>
+            <div class="db-status-badge" id="dbStatusBadge" title="Click to test database connection">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Checking Database...</span>
             </div>
         </div>
-        <div class="table-responsive">
-            <table id="logTable">
-                <thead>
-                    <tr>
-                        <th>Date & Time</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Company Entity</th>
-                        <th>Office Address</th>
-                        <th>City</th>
-                        <th>IP Address</th>
-                    </tr>
-                </thead>
-                <tbody id="tableBody">
-                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Connecting to database...</td></tr>
-                </tbody>
-            </table>
+        <div class="header-actions">
+            <a href="index.html" class="btn-link">← Go to Generator</a>
+            <button onclick="handleLogout()" class="btn-link btn-logout">Logout</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="db-alert" id="dbAlert">
+            <span id="dbAlertMsg">Database connection failed.</span>
+            <button onclick="loadAnalytics()" style="background: none; border: 1px solid #b91c1c; color: #b91c1c; padding: 0.25rem 0.6rem; border-radius: 6px; cursor: pointer;">Retry</button>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Total Visits</div>
+                <div class="kpi-value" id="kpiVisits">—</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Unique Visitors</div>
+                <div class="kpi-value" id="kpiUnique">—</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Signatures Copied</div>
+                <div class="kpi-value" id="kpiCopies" style="color: var(--accent-green);">—</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Conversion Rate</div>
+                <div class="kpi-value" id="kpiConversion">—</div>
+            </div>
+        </div>
+
+        <!-- Charts Row 1: Company Entity & Office Address -->
+        <div class="charts-row">
+            <div class="chart-card">
+                <h2>🏢 Company Entity Breakdown</h2>
+                <canvas id="companyChart" height="130"></canvas>
+            </div>
+            <div class="chart-card">
+                <h2>📍 Office Address / Branch Breakdown</h2>
+                <canvas id="addressChart" height="130"></canvas>
+            </div>
+        </div>
+
+        <!-- Charts Row 2: Timeline & Visitor Cities -->
+        <div class="charts-row">
+            <div class="chart-card">
+                <h2>Visits & Copies (Last 14 Days)</h2>
+                <canvas id="timelineChart" height="130"></canvas>
+            </div>
+            <div class="chart-card">
+                <h2>Top Visitor Cities (IP Location)</h2>
+                <canvas id="citiesChart" height="130"></canvas>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-card">
+            <div class="table-header">
+                <h2 id="tableTitle">Recorded Generated Signatures</h2>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <input type="text" id="searchInput" class="table-search" placeholder="Search by name, email, company, or branch...">
+                    <button class="btn-export" id="exportBtn">Export CSV</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="logTable">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Company Entity</th>
+                            <th>Office Address</th>
+                            <th>City</th>
+                            <th>IP Address</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="7" style="text-align:center; padding: 2rem;">Connecting to database...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
@@ -333,6 +447,60 @@
 <script>
     let globalCopiesData = [];
     let charts = {};
+
+    function getAuthToken() {
+        return sessionStorage.getItem('analytics_auth');
+    }
+
+    async function handleLogin(e) {
+        e.preventDefault();
+        const user = document.getElementById('username').value.trim();
+        const pass = document.getElementById('password').value.trim();
+        const btn = document.getElementById('loginSubmitBtn');
+        const err = document.getElementById('loginError');
+
+        btn.disabled = true;
+        btn.textContent = 'Verifying...';
+        err.style.display = 'none';
+
+        const token = 'Basic ' + btoa(user + ':' + pass);
+
+        try {
+            const res = await fetch('/api/analytics', {
+                headers: { 'Authorization': token }
+            });
+
+            if (res.status === 401) {
+                throw new Error('Invalid credentials');
+            }
+
+            const data = await res.json();
+            if (data.success === false) {
+                throw new Error(data.error || 'Server error');
+            }
+
+            // Save valid session and show dashboard
+            sessionStorage.setItem('analytics_auth', token);
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('dashboardWrapper').style.display = 'block';
+
+            populateDashboard(data);
+
+        } catch (error) {
+            err.textContent = error.message === 'Invalid credentials' 
+                ? 'Incorrect username or password.' 
+                : 'Authentication error: ' + error.message;
+            err.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Access Analytics';
+        }
+    }
+
+    function handleLogout() {
+        sessionStorage.removeItem('analytics_auth');
+        window.location.reload();
+    }
 
     function updateDbStatus(state, message, latency = null) {
         const badge = document.getElementById('dbStatusBadge');
@@ -355,13 +523,29 @@
     }
 
     async function loadAnalytics() {
+        const token = getAuthToken();
+        if (!token) {
+            document.getElementById('loginOverlay').style.display = 'flex';
+            document.getElementById('dashboardWrapper').style.display = 'none';
+            return;
+        }
+
         updateDbStatus('checking', '');
         const startTime = performance.now();
 
         try {
-            const res = await fetch('/api/analytics');
-            const data = await res.json();
+            const res = await fetch('/api/analytics', {
+                headers: { 'Authorization': token }
+            });
 
+            if (res.status === 401) {
+                sessionStorage.removeItem('analytics_auth');
+                document.getElementById('loginOverlay').style.display = 'flex';
+                document.getElementById('dashboardWrapper').style.display = 'none';
+                return;
+            }
+
+            const data = await res.json();
             if (!res.ok || data.success === false) {
                 throw new Error(data.error || `HTTP ${res.status}`);
             }
@@ -369,78 +553,10 @@
             const latency = Math.round(performance.now() - startTime);
             updateDbStatus('connected', '', latency);
 
-            // KPIs
-            document.getElementById('kpiVisits').textContent = Number(data.metrics.totalVisits).toLocaleString();
-            document.getElementById('kpiUnique').textContent = Number(data.metrics.uniqueIPs).toLocaleString();
-            document.getElementById('kpiCopies').textContent = Number(data.metrics.totalCopies).toLocaleString();
-            document.getElementById('kpiConversion').textContent = data.metrics.conversionRate + '%';
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('dashboardWrapper').style.display = 'block';
 
-            // 1. Company Entity Breakdown (Doughnut)
-            renderChart('companyChart', 'doughnut', {
-                labels: data.companies.length ? data.companies.map(c => c.company) : ['No data'],
-                datasets: [{
-                    data: data.companies.length ? data.companies.map(c => c.count) : [1],
-                    backgroundColor: ['#24388d', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#8b5cf6', '#14b8a6']
-                }]
-            }, { responsive: true, plugins: { legend: { position: 'bottom' } } });
-
-            // 2. Office Address Breakdown (Horizontal Bar)
-            renderChart('addressChart', 'bar', {
-                labels: (data.addresses || []).length ? data.addresses.map(a => a.address) : ['No data'],
-                datasets: [{
-                    label: 'Generated Signatures',
-                    data: (data.addresses || []).length ? data.addresses.map(a => a.count) : [0],
-                    backgroundColor: '#10b981',
-                    borderRadius: 6
-                }]
-            }, { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } });
-
-            // 3. Timeline
-            const dates = Array.from(new Set([
-                ...data.timeline.visits.map(v => v.date),
-                ...data.timeline.copies.map(c => c.date)
-            ])).sort();
-
-            const visitMap = Object.fromEntries(data.timeline.visits.map(v => [v.date, v.count]));
-            const copyMap = Object.fromEntries(data.timeline.copies.map(c => [c.date, c.count]));
-
-            renderChart('timelineChart', 'line', {
-                labels: dates,
-                datasets: [
-                    {
-                        label: 'Visits',
-                        data: dates.map(d => visitMap[d] || 0),
-                        borderColor: '#24388d',
-                        backgroundColor: 'rgba(36, 56, 141, 0.1)',
-                        tension: 0.35,
-                        fill: true
-                    },
-                    {
-                        label: 'Copies',
-                        data: dates.map(d => copyMap[d] || 0),
-                        borderColor: '#10b981',
-                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                        tension: 0.35,
-                        fill: true
-                    }
-                ]
-            }, { responsive: true, plugins: { legend: { position: 'top' } } });
-
-            // 4. Cities
-            renderChart('citiesChart', 'bar', {
-                labels: data.cities.length ? data.cities.map(c => c.city) : ['No data'],
-                datasets: [{
-                    label: 'Visitors',
-                    data: data.cities.length ? data.cities.map(c => c.count) : [0],
-                    backgroundColor: '#3b52b3',
-                    borderRadius: 6
-                }]
-            }, { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } });
-
-            // Table
-            globalCopiesData = data.recentCopies;
-            document.getElementById('tableTitle').textContent = `Recorded Generated Signatures (${globalCopiesData.length})`;
-            renderTable(globalCopiesData);
+            populateDashboard(data);
 
         } catch (err) {
             console.error('Database connection error:', err);
@@ -453,6 +569,81 @@
                 </tr>
             `;
         }
+    }
+
+    function populateDashboard(data) {
+        // KPIs
+        document.getElementById('kpiVisits').textContent = Number(data.metrics.totalVisits).toLocaleString();
+        document.getElementById('kpiUnique').textContent = Number(data.metrics.uniqueIPs).toLocaleString();
+        document.getElementById('kpiCopies').textContent = Number(data.metrics.totalCopies).toLocaleString();
+        document.getElementById('kpiConversion').textContent = data.metrics.conversionRate + '%';
+
+        // 1. Company Breakdown
+        renderChart('companyChart', 'doughnut', {
+            labels: data.companies.length ? data.companies.map(c => c.company) : ['No data'],
+            datasets: [{
+                data: data.companies.length ? data.companies.map(c => c.count) : [1],
+                backgroundColor: ['#24388d', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#8b5cf6', '#14b8a6']
+            }]
+        }, { responsive: true, plugins: { legend: { position: 'bottom' } } });
+
+        // 2. Office Address Breakdown
+        renderChart('addressChart', 'bar', {
+            labels: (data.addresses || []).length ? data.addresses.map(a => a.address) : ['No data'],
+            datasets: [{
+                label: 'Generated Signatures',
+                data: (data.addresses || []).length ? data.addresses.map(a => a.count) : [0],
+                backgroundColor: '#10b981',
+                borderRadius: 6
+            }]
+        }, { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } });
+
+        // 3. Timeline
+        const dates = Array.from(new Set([
+            ...data.timeline.visits.map(v => v.date),
+            ...data.timeline.copies.map(c => c.date)
+        ])).sort();
+
+        const visitMap = Object.fromEntries(data.timeline.visits.map(v => [v.date, v.count]));
+        const copyMap = Object.fromEntries(data.timeline.copies.map(c => [c.date, c.count]));
+
+        renderChart('timelineChart', 'line', {
+            labels: dates,
+            datasets: [
+                {
+                    label: 'Visits',
+                    data: dates.map(d => visitMap[d] || 0),
+                    borderColor: '#24388d',
+                    backgroundColor: 'rgba(36, 56, 141, 0.1)',
+                    tension: 0.35,
+                    fill: true
+                },
+                {
+                    label: 'Copies',
+                    data: dates.map(d => copyMap[d] || 0),
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.35,
+                    fill: true
+                }
+            ]
+        }, { responsive: true, plugins: { legend: { position: 'top' } } });
+
+        // 4. Cities
+        renderChart('citiesChart', 'bar', {
+            labels: data.cities.length ? data.cities.map(c => c.city) : ['No data'],
+            datasets: [{
+                label: 'Visitors',
+                data: data.cities.length ? data.cities.map(c => c.count) : [0],
+                backgroundColor: '#3b52b3',
+                borderRadius: 6
+            }]
+        }, { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } });
+
+        // Table
+        globalCopiesData = data.recentCopies;
+        document.getElementById('tableTitle').textContent = `Recorded Generated Signatures (${globalCopiesData.length})`;
+        renderTable(globalCopiesData);
     }
 
     function renderChart(canvasId, type, data, options) {
@@ -527,6 +718,8 @@
     });
 
     document.getElementById('dbStatusBadge').addEventListener('click', loadAnalytics);
+    
+    // Check session on load
     loadAnalytics();
 </script>
 </body>
