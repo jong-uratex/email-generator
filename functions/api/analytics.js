@@ -1,4 +1,19 @@
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
+  // Check Basic Authentication Header
+  const authHeader = request.headers.get("Authorization");
+  // Base64 encoding of "hradmin:HR.emgen@2026"
+  const expectedAuth = "Basic " + btoa("hradmin:HR.emgen@2026");
+
+  if (!authHeader || authHeader !== expectedAuth) {
+    return new Response(JSON.stringify({ success: false, error: "Unauthorized" }), {
+      status: 401,
+      headers: {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": 'Basic realm="Uratex Analytics"'
+      }
+    });
+  }
+
   try {
     // 1. Overall stats
     const totalVisitsRes = await env.DB.prepare("SELECT COUNT(*) as count, COUNT(DISTINCT ip) as unique_ips FROM visits").first();
