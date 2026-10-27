@@ -558,15 +558,20 @@
 
             showToast("Signature copied! Paste it into Gmail → Settings → Signature.");
 
-            // Log successful copy event to analytics
-            fetch("log.php", {
+            // Extract branch label for office address tracking
+            const addressSelect = document.getElementById("userAddress");
+            const addressText = addressSelect.options[addressSelect.selectedIndex]?.text || addressSelect.value;
+
+            // Log successful copy event to D1 backend
+            fetch("/api/log", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     event: "copy",
                     name: document.getElementById("userName").value.trim() || defaults.name,
                     email: document.getElementById("userEmail").value.trim() || defaults.email,
-                    company: document.getElementById("userCompany").value
+                    company: document.getElementById("userCompany").value,
+                    address: addressText
                 })
             }).catch(err => console.debug("Copy logging deferred", err));
 
@@ -603,7 +608,7 @@
 
     // Track initial page visit
     window.addEventListener("DOMContentLoaded", () => {
-        fetch("log.php", {
+        fetch("/api/log", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ event: "visit" })
