@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uratex Signature Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --uratex-blue: #24388d;
+            --accent-green: #10b981;
+            --bg-gray: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-dark: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-gray);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: var(--uratex-blue);
+            color: white;
+            padding: 1.25rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        header h1 { margin: 0; font-size: 1.4rem; }
+        .header-actions { display: flex; gap: 0.75rem; }
+        .btn-link {
+            color: white;
+            text-decoration: none;
+            background: rgba(255,255,255,0.18);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-link:hover { background: rgba(255,255,255,0.3); }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+        .kpi-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.4rem 1.6rem;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+            border: 1px solid var(--border);
+        }
+        .kpi-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--uratex-blue);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .charts-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .chart-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+            border: 1px solid var(--border);
+        }
+        .chart-card h2 {
+            margin: 0 0 1rem 0;
+            font-size: 1.1rem;
+            color: var(--uratex-blue);
+        }
+
+        .table-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+        .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .table-header h2 { margin: 0; font-size: 1.15rem; color: var(--uratex-blue); }
+        .table-search {
+            padding: 0.55rem 0.9rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            min-width: 260px;
+        }
+        .btn-export {
+            background-color: var(--accent-green);
+            color: white;
+            border: none;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn-export:hover { opacity: 0.9; }
+
+        .table-responsive { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        th, td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        th { background: #f8fafc; color: var(--text-muted); font-weight: 600; }
+        tr:hover { background-color: #f9fafb; }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 6px;
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        @media (max-width: 992px) {
+            .charts-grid, .charts-row-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Uratex Signature Analytics</h1>
+    <div class="header-actions">
+        <a href="index.html" class="btn-link">← Go to Generator</a>
+    </div>
+</header>
+
+<div class="container">
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-title">Total Visits</div>
+            <div class="kpi-value" id="kpiVisits">...</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Unique Visitors</div>
+            <div class="kpi-value" id="kpiUnique">...</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Signatures Copied</div>
+            <div class="kpi-value" id="kpiCopies" style="color: var(--accent-green);">...</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Conversion Rate</div>
+            <div class="kpi-value" id="kpiConversion">...</div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h2>Visits & Copies (Last 14 Days)</h2>
+            <canvas id="timelineChart" height="120"></canvas>
+        </div>
+        <div class="chart-card">
+            <h2>Company Entities Breakdown</h2>
+            <canvas id="companyChart" height="120"></canvas>
+        </div>
+    </div>
+
+    <div class="charts-row-2">
+        <div class="chart-card">
+            <h2>Top Visitor Cities (IP Location)</h2>
+            <canvas id="citiesChart" height="130"></canvas>
+        </div>
+        <div class="chart-card">
+            <h2>Conversion Overview</h2>
+            <canvas id="conversionPie" height="130"></canvas>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-header">
+            <h2 id="tableTitle">Recorded Generated Signatures</h2>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="text" id="searchInput" class="table-search" placeholder="Search by name, email, or city...">
+                <button class="btn-export" id="exportBtn">Export CSV</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table id="logTable">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Company Entity</th>
+                        <th>City</th>
+                        <th>Country</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Loading data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let globalCopiesData = [];
+
+    async function loadAnalytics() {
+        try {
+            const res = await fetch('/api/analytics');
+            const data = await res.json();
+
+            // Populate KPIs
+            document.getElementById('kpiVisits').textContent = Number(data.metrics.totalVisits).toLocaleString();
+            document.getElementById('kpiUnique').textContent = Number(data.metrics.uniqueIPs).toLocaleString();
+            document.getElementById('kpiCopies').textContent = Number(data.metrics.totalCopies).toLocaleString();
+            document.getElementById('kpiConversion').textContent = data.metrics.conversionRate + '%';
+
+            // Chart 1: Timeline
+            const dates = Array.from(new Set([
+                ...data.timeline.visits.map(v => v.date),
+                ...data.timeline.copies.map(c => c.date)
+            ])).sort();
+
+            const visitMap = Object.fromEntries(data.timeline.visits.map(v => [v.date, v.count]));
+            const copyMap = Object.fromEntries(data.timeline.copies.map(c => [c.date, c.count]));
+
+            new Chart(document.getElementById('timelineChart'), {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Page Visits',
+                            data: dates.map(d => visitMap[d] || 0),
+                            borderColor: '#24388d',
+                            backgroundColor: 'rgba(36, 56, 141, 0.1)',
+                            tension: 0.35,
+                            fill: true
+                        },
+                        {
+                            label: 'Copies',
+                            data: dates.map(d => copyMap[d] || 0),
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.35,
+                            fill: true
+                        }
+                    ]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'top' } } }
+            });
+
+            // Chart 2: Company Breakdown
+            new Chart(document.getElementById('companyChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.companies.length ? data.companies.map(c => c.company) : ['No data'],
+                    datasets: [{
+                        data: data.companies.length ? data.companies.map(c => c.count) : [1],
+                        backgroundColor: ['#24388d', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#8b5cf6', '#14b8a6']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Chart 3: Top Cities
+            new Chart(document.getElementById('citiesChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.cities.length ? data.cities.map(c => c.city) : ['No data'],
+                    datasets: [{
+                        label: 'Visitors',
+                        data: data.cities.length ? data.cities.map(c => c.count) : [0],
+                        backgroundColor: '#3b52b3',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } }
+            });
+
+            // Chart 4: Conversion Pie
+            const bounces = Math.max(0, data.metrics.totalVisits - data.metrics.totalCopies);
+            new Chart(document.getElementById('conversionPie'), {
+                type: 'pie',
+                data: {
+                    labels: ['Copied Signature', 'Viewed Only'],
+                    datasets: [{
+                        data: [data.metrics.totalCopies, bounces],
+                        backgroundColor: ['#10b981', '#d1d5db']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Render Table
+            globalCopiesData = data.recentCopies;
+            document.getElementById('tableTitle').textContent = `Recorded Generated Signatures (${globalCopiesData.length})`;
+            renderTable(globalCopiesData);
+
+        } catch (err) {
+            console.error(err);
+            document.getElementById('tableBody').innerHTML = `<tr><td colspan="7" style="text-align:center; color: red;">Failed to load analytics.</td></tr>`;
+        }
+    }
+
+    function renderTable(rows) {
+        const tbody = document.getElementById('tableBody');
+        if (!rows.length) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 2rem;">No signature generations logged yet.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = rows.map(r => `
+            <tr>
+                <td>${r.timestamp || ''}</td>
+                <td><strong>${escapeHtml(r.name || '—')}</strong></td>
+                <td><a href="mailto:${escapeHtml(r.email || '')}" style="color: var(--uratex-blue); text-decoration: none;">${escapeHtml(r.email || '—')}</a></td>
+                <td><span class="badge">${escapeHtml(r.company || '—')}</span></td>
+                <td>${escapeHtml(r.city || 'Unknown')}</td>
+                <td>${escapeHtml(r.country || 'Unknown')}</td>
+                <td style="font-family: monospace; font-size: 0.82rem; color: #555;">${escapeHtml(r.ip || '')}</td>
+            </tr>
+        `).join('');
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>'"]/g, tag => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+        }[tag] || tag));
+    }
+
+    // Search filter
+    document.getElementById('searchInput').addEventListener('keyup', function() {
+        const query = this.value.toLowerCase();
+        const filtered = globalCopiesData.filter(r => 
+            (r.name || '').toLowerCase().includes(query) ||
+            (r.email || '').toLowerCase().includes(query) ||
+            (r.city || '').toLowerCase().includes(query) ||
+            (r.company || '').toLowerCase().includes(query)
+        );
+        renderTable(filtered);
+    });
+
+    // CSV Download
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        if (!globalCopiesData.length) return alert('No data to export.');
+        const headers = ["Timestamp", "Name", "Email", "Company", "City", "Country", "IP"];
+        const rows = globalCopiesData.map(r => [
+            `"${r.timestamp || ''}"`,
+            `"${(r.name || '').replace(/"/g, '""')}"`,
+            `"${(r.email || '').replace(/"/g, '""')}"`,
+            `"${(r.company || '').replace(/"/g, '""')}"`,
+            `"${(r.city || '').replace(/"/g, '""')}"`,
+            `"${(r.country || '').replace(/"/g, '""')}"`,
+            `"${r.ip || ''}"`
+        ]);
+
+        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `uratex_signatures_${new Date().toISOString().slice(0,10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    });
+
+    loadAnalytics();
+</script>
+</body>
+</html>
