@@ -49,16 +49,31 @@
         header {
             background-color: var(--uratex-blue);
             color: var(--white);
-            padding: 1.75rem 1.5rem;
-            text-align: center;
+            padding: 1.25rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             box-shadow: 0 4px 15px rgba(0,0,0,0.12);
             animation: fadeInUp 0.5s ease-out;
         }
         header h1 {
             margin: 0;
-            font-size: 1.65rem;
+            font-size: 1.4rem;
             font-weight: 700;
             letter-spacing: -0.4px;
+        }
+        .header-link {
+            color: var(--white);
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        .header-link:hover {
+            background: rgba(255, 255, 255, 0.28);
         }
 
         .wrapper {
@@ -265,7 +280,8 @@
             .preview-panel { position: static; }
         }
         @media (max-width: 640px) {
-            header h1 { font-size: 1.4rem; }
+            header { flex-direction: column; gap: 0.75rem; text-align: center; }
+            header h1 { font-size: 1.25rem; }
             .card { padding: 1.35rem; }
             .btn-row { flex-direction: column; }
             .btn-reset { width: 100%; }
@@ -275,6 +291,7 @@
 <body>
 <header>
     <h1>Uratex Email Signature Generator</h1>
+    <a href="analytics.php" class="header-link">View Analytics →</a>
 </header>
 
 <div class="wrapper">
@@ -540,6 +557,19 @@
             }
 
             showToast("Signature copied! Paste it into Gmail → Settings → Signature.");
+
+            // Log successful copy event to analytics
+            fetch("log.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    event: "copy",
+                    name: document.getElementById("userName").value.trim() || defaults.name,
+                    email: document.getElementById("userEmail").value.trim() || defaults.email,
+                    company: document.getElementById("userCompany").value
+                })
+            }).catch(err => console.debug("Copy logging deferred", err));
+
         } catch (err) {
             console.error(err);
             showToast("Copy failed. Please select the preview and copy manually.", "error");
@@ -570,6 +600,15 @@
 
     document.getElementById("copyBtn").addEventListener("click", copyToClipboard);
     document.getElementById("resetBtn").addEventListener("click", resetForm);
+
+    // Track initial page visit
+    window.addEventListener("DOMContentLoaded", () => {
+        fetch("log.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: "visit" })
+        }).catch(err => console.debug("Visit logging deferred", err));
+    });
 
     // Initial render
     updatePreview();
