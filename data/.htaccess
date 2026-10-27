@@ -1,0 +1,4 @@
+# Deny direct browser access to CSV logs
+<FilesMatch "\.(csv|txt)$">
+    Require all denied
+</FilesMatch>
