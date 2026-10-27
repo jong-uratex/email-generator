@@ -1,10 +1,8 @@
-
 export async function onRequestPost({ request, env }) {
   try {
     const payload = await request.json();
     const event = payload.event || "visit";
 
-    // Cloudflare natively provides client IP and geo-location
     const ip = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
     const city = request.cf?.city || "Unknown City";
     const country = request.cf?.country || "Unknown Country";
@@ -13,14 +11,15 @@ export async function onRequestPost({ request, env }) {
 
     if (event === "copy") {
       await env.DB.prepare(
-        `INSERT INTO copies (timestamp, name, email, company, city, country, ip) 
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO copies (timestamp, name, email, company, address, city, country, ip) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
           timestamp,
           payload.name || "",
           payload.email || "",
           payload.company || "",
+          payload.address || "",
           city,
           country,
           ip
